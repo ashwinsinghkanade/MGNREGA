@@ -1,0 +1,53 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    restart: always
+    environment:
+      POSTGRES_USER: mgnrega
+      POSTGRES_PASSWORD: mgnrega_pass
+      POSTGRES_DB: mgnrega
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    restart: always
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: ./backend
+    restart: on-failure
+    environment:
+      DATABASE_URL: postgres://mgnrega:mgnrega_pass@postgres:5432/mgnrega
+      REDIS_URL: redis://redis:6379
+      PORT: 4000
+    depends_on:
+      - postgres
+      - redis
+    ports:
+      - "4000:4000"
+
+  etl:
+    build: ./etl
+    restart: "no"
+    environment:
+      RESOURCE_URL: ""
+      DATABASE_URL: postgres://mgnrega:mgnrega_pass@postgres:5432/mgnrega
+    depends_on:
+      - backend
+      - postgres
+
+  frontend:
+    build: ./frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  db_data:
